@@ -1,0 +1,13 @@
+{
+  "name": "codepulse-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered Developer Intelligence Platform",
+  "author": "Rajneesh Kumar",
+  "license": "MIT",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {},
+  "devDependencies": {
+    "turbo": "^2.10.2"
+  }
+}

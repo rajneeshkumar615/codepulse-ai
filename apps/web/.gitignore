@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# ignore all nested node_modules too
+**/node_modules/
+
+# logs
+*.log
+
+# env
+.env
+.env.*
+
+# build
+dist/
+build/
+.next/
