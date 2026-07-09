@@ -37,14 +37,13 @@ export async function registerUser(data: RegisterInput) {
   const token = generateToken(user.id);
 
   return {
-    success: true,
-    token,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-    },
-  };
+  token,
+  user: {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+  },
+};
 }
 
 export async function loginUser(data: LoginInput) {
@@ -70,12 +69,11 @@ export async function loginUser(data: LoginInput) {
   const token = generateToken(user.id);
 
   return {
-    success: true,
-    token,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-    },
-  };
+  token,
+  user: {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+  },
+};
 }

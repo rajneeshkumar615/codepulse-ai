@@ -8,6 +8,7 @@ import {
   deleteProjectController,
   syncGithubRepositoryController,
   getRepositoryTreeController,
+  getProjectAnalysisController,
 } from "../controllers/project.controller";
 
 const router = Router();
@@ -27,7 +28,14 @@ router.delete("/:id", authMiddleware, deleteProjectController);
 // Sync GitHub Repository
 router.post("/:id/sync", authMiddleware, syncGithubRepositoryController);
 
-// Get Repository Tree
+// Analyze Repository (fetch tree + generate + save analysis)
 router.get("/:id/tree", authMiddleware, getRepositoryTreeController);
+
+// Get Latest Saved Analysis
+router.get(
+  "/:id/analysis",
+  authMiddleware,
+  getProjectAnalysisController
+);
 
 export default router;
