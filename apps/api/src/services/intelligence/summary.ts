@@ -11,6 +11,20 @@ export interface SummaryInput {
   architecture?: {
     architecture: string | null;
     frameworkPattern: string | null;
+
+    projectType?: string | null;
+    apiStyle?: string | null;
+    patterns?: string[];
+  };
+
+  metrics?: {
+    maintainability: number;
+    architecture: number;
+    security: number;
+    performance: number;
+    documentation: number;
+    testing: number;
+    repositoryHealth: number;
   };
 }
 
@@ -53,6 +67,27 @@ export function generateIntelligenceSummary(
     );
   }
 
+  if (architecture?.apiStyle) {
+    parts.push(
+      `${architecture.apiStyle} API architecture detected`
+    );
+  }
+
+  if (architecture?.projectType) {
+    parts.push(
+      `${architecture.projectType} project structure`
+    );
+  }
+
+  if (
+    architecture?.patterns &&
+    architecture.patterns.length
+  ) {
+    parts.push(
+      `Detected patterns: ${architecture.patterns.join(", ")}`
+    );
+  }
+
   if (repository.docker) {
     parts.push("Docker support is available");
   }
@@ -63,5 +98,19 @@ export function generateIntelligenceSummary(
     );
   }
 
-  return parts.join(", ") + ".";
+  if (input.metrics) {
+    parts.push(
+      `Repository health score is ${input.metrics.repositoryHealth}/100`
+    );
+  }
+
+  if (input.metrics) {
+    const m = input.metrics;
+
+    parts.push(
+      `Engineering quality: Maintainability ${m.maintainability}/100, Security ${m.security}/100, Performance ${m.performance}/100`
+    );
+  }
+
+  return parts.filter(Boolean).join(". ") + ".";
 }

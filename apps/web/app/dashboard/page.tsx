@@ -1,12 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 
+import { HeroIntelligenceCanvas } from "@/components/dashboard/hero";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
-import StatsCard from "@/components/StatsCard";
-import ImportRepository from "@/components/ImportRepository";
+
+import KpiGrid from "@/components/dashboard/KpiGrid";
+import QuickActions from "@/components/dashboard/QuickActions";
+import RepositoryCard from "@/components/dashboard/RepositoryCard";
+import DashboardSkeleton from "@/components/dashboard/DashboardSkeleton";
+import EmptyRepositories from "@/components/dashboard/EmptyRepositories";
+import RecentActivity from "@/components/dashboard/RecentActivity";
 
 import {
   apiGet,
@@ -14,210 +20,385 @@ import {
   apiDelete,
 } from "@/lib/api";
 
+
 interface Project {
   id: string;
   name: string;
   githubUrl?: string;
   description?: string;
+  updatedAt?: string;
 }
 
-interface Analysis {
-  score?: number;
+interface ActivityItem {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  type: "analysis" | "sync" | "repository";
 }
+
 
 export default function DashboardPage() {
+
   const [projects, setProjects] = useState<Project[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
+  const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
+
+ const [actionLoading, setActionLoading] = useState<
+  Record<string, "sync" | "analyze" | "delete" | "">
+>({});
 
   async function loadProjects() {
     try {
+      setLoading(true);
+
       const res = await apiGet("/api/projects");
 
-      const list = res.projects || [];
+      const list = Array.isArray(res?.projects)
+        ? res.projects
+        : Array.isArray(res)
+        ? res
+        : [];
 
       setProjects(list);
 
-      // Load AI score for every project
-      const map: Record<string, number> = {};
+      const scoreMap: Record<string, number> = {};
+      const recent: ActivityItem[] = [];
 
-      for (const project of list) {
-        try {
-          const analysisRes = await apiGet(
-            `/api/projects/${project.id}/analysis`
-          );
+      await Promise.all(
+        list.map(async (project: any) => {
+          try {
+            const analysis = await apiGet(
+              `/api/projects/${project.id}/analysis`
+            );
 
-          map[project.id] =
-            analysisRes.analysis?.aiReport?.score || 0;
-        } catch {
-          map[project.id] = 0;
-        }
-      }
+            const score =
+              analysis?.score ??
+              analysis?.repositoryHealth?.score ??
+              analysis?.aiReport?.score ??
+              0;
 
-      setScores(map);
+            scoreMap[project.id] = score;
+
+            recent.push({
+              id: project.id,
+              title: `${project.name} analysed`,
+              description:
+                analysis?.summary ??
+                "Engineering report generated.",
+              time: project.updatedAt
+                ? new Date(project.updatedAt).toLocaleString()
+                : "Recently",
+              type: "analysis",
+            });
+          } catch {
+            scoreMap[project.id] = 0;
+          }
+        })
+      );
+
+      setScores(scoreMap);
+
+      setActivities(
+        recent.sort(
+          (a, b) =>
+            new Date(b.time).getTime() -
+            new Date(a.time).getTime()
+        )
+      );
     } catch (err) {
+
       console.error(err);
+
     } finally {
+
       setLoading(false);
+
     }
   }
 
+
+
   useEffect(() => {
+
     loadProjects();
+
   }, []);
 
+
+
+
   async function syncProject(id: string) {
+
+    setActionLoading((prev) => ({
+      ...prev,
+      [id]: "sync",
+    }));
+
     try {
+
       await apiPost(`/api/projects/${id}/sync`, {});
 
       alert("Repository synced successfully!");
 
-      loadProjects();
+      await loadProjects();
+
+
     } catch (err: any) {
+
       alert(err.message);
+
+    } finally {
+
+      setActionLoading((prev) => ({
+        ...prev,
+        [id]: "",
+      }));
+
     }
+
   }
 
+
+
+
   async function analyzeProject(id: string) {
+
+    setActionLoading((prev) => ({
+      ...prev,
+      [id]: "analyze",
+    }));
+
     try {
+
       await apiGet(`/api/projects/${id}/tree`);
 
       alert("Repository analyzed successfully!");
 
-      loadProjects();
+      await loadProjects();
+
+
     } catch (err: any) {
+
       alert(err.message);
+
+    } finally {
+
+      setActionLoading((prev) => ({
+        ...prev,
+        [id]: "",
+      }));
+
     }
+
   }
 
+
+
+
+
   async function deleteProject(id: string) {
+
     if (!confirm("Delete this repository?")) return;
 
+    setActionLoading((prev) => ({
+      ...prev,
+      [id]: "delete",
+    }));
+
     try {
+
       await apiDelete(`/api/projects/${id}`);
 
       alert("Repository deleted!");
 
-      loadProjects();
+      await loadProjects();
+
+
     } catch (err: any) {
+
       alert(err.message);
+
+    } finally {
+
+      setActionLoading((prev) => ({
+        ...prev,
+        [id]: "",
+      }));
+
     }
+
   }
+
+
+
 
   const averageScore =
     Object.values(scores).length > 0
       ? Math.round(
-          Object.values(scores).reduce((a, b) => a + b, 0) /
-            Object.values(scores).length
+          Object.values(scores).reduce(
+            (a, b) => a + b,
+            0
+          ) / Object.values(scores).length
         )
       : 0;
 
+
+
+
   return (
-    <div className="flex min-h-screen bg-gray-100">
+
+    <div className="flex min-h-screen bg-background text-foreground">
+
       <Sidebar />
 
-      <main className="flex-1">
+
+      <main className="flex-1 min-w-0">
+
         <Topbar />
 
-        <div className="p-8">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <StatsCard
-              title="Repositories"
-              value={projects.length}
-            />
 
-            <StatsCard
-              title="Average AI Score"
-              value={`${averageScore}/100`}
-            />
+        <div className="mx-auto max-w-[1400px] px-6 py-8 lg:px-10">
 
-            <StatsCard
-              title="AI Reports"
-              value={Object.keys(scores).length}
-            />
-          </div>
+
+          <HeroIntelligenceCanvas
+
+            repositoryName={
+              projects.length > 0
+                ? projects[0].name
+                : "CodePulse AI"
+            }
+
+            metrics={{
+
+              repositories: projects.length,
+
+              healthScore: averageScore,
+
+              criticalRisks: Math.max(
+                0,
+                Object.keys(scores).filter(
+                  (id) => (scores[id] ?? 0) < 60
+                ).length
+              ),
+
+            }}
+
+            loading={loading}
+
+            lastAnalyzedLabel={
+              projects.length
+                ? `${projects.length} repositories analysed`
+                : "No analysis yet"
+            }
+
+          />
+
+
+
 
           <div className="mt-8">
-            <ImportRepository />
+
+            <KpiGrid
+
+              repositories={projects.length}
+
+              averageScore={averageScore}
+
+              reports={
+                Object.values(scores).filter((s) => s > 0).length
+              }
+
+            />
+
           </div>
 
-          <div className="mt-8 rounded-xl border bg-white p-8">
-            <h2 className="mb-5 text-xl font-semibold">
-              Repository List
-            </h2>
+
+
+
+          <div className="mt-8">
+
+            <QuickActions />
+
+          </div>
+
+
+
+
+
+          <div className="mt-10">
 
             {loading ? (
-              <p>Loading...</p>
+
+              <DashboardSkeleton />
+
             ) : projects.length === 0 ? (
-              <p className="text-gray-500">
-                No repositories imported yet.
-              </p>
+
+              <EmptyRepositories />
+
             ) : (
+
               <div className="space-y-5">
+
                 {projects.map((project) => (
-                  <div
+
+                  <RepositoryCard
+
                     key={project.id}
-                    className="rounded-xl border p-6 shadow-sm"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="text-xl font-bold">
-                          {project.name}
-                        </h3>
 
-                        <p className="mt-2 break-all text-sm text-gray-500">
-                          {project.githubUrl}
-                        </p>
-                      </div>
+                    project={project}
 
-                      <div className="rounded-lg bg-green-100 px-4 py-2">
-                        <p className="text-xs text-gray-500">
-                          AI Score
-                        </p>
+                    score={scores[project.id]}
 
-                        <p className="text-2xl font-bold text-green-700">
-                          {scores[project.id] || "--"}
-                        </p>
-                      </div>
-                    </div>
+                    actionLoading={actionLoading[project.id] || ""}
 
-                    <div className="mt-6 flex flex-wrap gap-3">
-                      <button
-                        onClick={() => syncProject(project.id)}
-                        className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-                      >
-                        Sync
-                      </button>
 
-                      <button
-                        onClick={() => analyzeProject(project.id)}
-                        className="rounded bg-green-600 px-4 py-2 text-white hover:bg-green-700"
-                      >
-                        Analyze
-                      </button>
+                    onSync={() =>
+                      syncProject(project.id)
+                    }
 
-                      <Link
-                        href={`/dashboard/projects/${project.id}`}
-                      >
-                        <button className="rounded bg-purple-600 px-4 py-2 text-white hover:bg-purple-700">
-                          View Report
-                        </button>
-                      </Link>
 
-                      <button
-                        onClick={() => deleteProject(project.id)}
-                        className="rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
+                    onAnalyze={() =>
+                      analyzeProject(project.id)
+                    }
+
+
+                    onDelete={() =>
+                      deleteProject(project.id)
+                    }
+
+
+                  />
+
                 ))}
+
+
               </div>
+
             )}
+
           </div>
+
+
+
+
+          <div className="mt-10">
+
+            <RecentActivity items={activities} />
+
+          </div>
+
+
+
         </div>
+
+
       </main>
+
+
     </div>
+
   );
+
 }

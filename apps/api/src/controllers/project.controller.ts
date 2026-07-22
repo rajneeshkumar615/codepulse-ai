@@ -7,6 +7,8 @@ import {
   syncGithubRepository,
   getProjectRepositoryTree,
   getProjectAnalysis,
+  analyzeProject,
+  getProjectAnalysisHistory,
 } from "../services/project.service";
 import { AuthRequest } from "../middleware/auth.middleware";
 
@@ -176,14 +178,14 @@ export const getRepositoryTreeController = async (
 
     const projectId = req.params.id as string;
 
-    const tree = await getProjectRepositoryTree(
+    const result = await getProjectRepositoryTree(
       projectId,
       userId
     );
 
     return res.json({
       success: true,
-      tree,
+      ...result,
     });
   } catch (error: any) {
     return res.status(400).json({
@@ -193,21 +195,10 @@ export const getRepositoryTreeController = async (
   }
 };
 
-/**
- * 📄 Get latest saved analysis for a project
- */
-/**
- * 📄 Get latest saved analysis for a project
- */
-export const getProjectAnalysisController = async (
+export const analyzeRepositoryController = async (
   req: AuthRequest,
   res: Response
 ) => {
-  console.log("========== ANALYSIS CONTROLLER ==========");
-  console.log("Request URL:", req.originalUrl);
-  console.log("Method:", req.method);
-  console.log("User:", req.user);
-
   try {
     const userId = req.user?.userId;
 
@@ -220,27 +211,104 @@ export const getProjectAnalysisController = async (
 
     const projectId = req.params.id as string;
 
-    console.log("Project ID:", projectId);
-    console.log("Calling getProjectAnalysis service...");
-
-    const result = await getProjectAnalysis(
+    const result = await analyzeProject(
       projectId,
       userId
     );
-
-    console.log("Analysis fetched successfully!");
 
     return res.json({
       success: true,
       ...result,
     });
   } catch (error: any) {
-    console.error("❌ Analysis Controller Error:");
-    console.error(error);
-
-    return res.status(404).json({
+    return res.status(500).json({
       success: false,
-      message: error.message || "Unknown error",
+      message: error.message,
+    });
+  }
+};
+
+/**
+ * 📄 Get latest saved analysis for a project
+ */
+export const getProjectAnalysisController = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    const projectId = req.params.id as string;
+
+    console.log(`Fetching analysis for project ${projectId}`);
+
+    const result = await getProjectAnalysis(
+      projectId,
+      userId
+    );
+
+    return res.json({
+      success: true,
+      project: result.project,
+      current: result.current,
+      previous: result.previous,
+    });
+  } catch (error: any) {
+    console.error("Analysis Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to fetch analysis",
+    });
+  }
+};
+
+/**
+ * 📄 Get analysis history for a project
+ */
+export const getProjectAnalysisHistoryController = async (
+  req: AuthRequest,
+  res: Response
+) => {
+  try {
+    const userId = req.user?.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
+    const { id } = req.params;
+
+    if (!id || Array.isArray(id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid project id",
+      });
+    }
+
+    const history = await getProjectAnalysisHistory(
+      id,
+      userId
+    );
+
+    return res.json({
+      success: true,
+      history,
+    });
+  } catch (error: any) {
+    return res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };

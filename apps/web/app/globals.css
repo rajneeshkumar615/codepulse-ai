@@ -60,3 +60,17 @@ html {
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46;
 }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::selection {
+  background: rgba(59,130,246,.25);
+}

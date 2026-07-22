@@ -1,6 +1,6 @@
 import { prisma } from "../../utils/prisma";
 import { Prisma } from "@prisma/client";
-
+import { generateAIInsights, AIInsight } from "../ai/ai.engine";
 export interface RepositoryAnalysis {
   framework: string | null;
   language: string | null;
@@ -20,27 +20,50 @@ export interface RepositoryAnalysis {
   linting: string | null;
 
   architecture?: unknown;
+
+  metrics?: {
+    totalFiles?: number;
+    testRatio?: number;
+    documentationFiles?: number;
+    estimatedSize?: string;
+  };
 }
 
 export function calculateRepositoryScore(info: RepositoryAnalysis) {
-  let score = 40;
+  let score = 20;
 
-  if (info.framework) score += 10;
-  if (info.language === "TypeScript") score += 10;
-  if (info.database) score += 10;
-  if (info.docker) score += 5;
-  if (info.ci) score += 5;
-  if (info.testing) score += 5;
-  if (info.packageManager === "pnpm") score += 5;
-  if (info.auth) score += 10;
+  if (info.framework) score += 15;
+
+  if (info.language === "TypeScript")
+    score += 15;
+
+  if (info.database)
+    score += 10;
+
+  if (info.auth)
+    score += 10;
+
+  if (info.testing)
+    score += 10;
+
+  if (info.ci)
+    score += 10;
+
+  if (info.docker)
+    score += 5;
+
+  if (info.packageManager === "pnpm")
+    score += 5;
 
   return Math.min(score, 100);
 }
 
 export function repositoryComplexity(score: number) {
-  if (score < 50) return "Beginner";
+  if (score < 35) return "Prototype";
+  if (score < 55) return "Beginner";
   if (score < 75) return "Intermediate";
-  return "Advanced";
+  if (score < 90) return "Advanced";
+  return "Production Grade";
 }
 
 export function generateSummary(info: RepositoryAnalysis) {
@@ -70,17 +93,32 @@ export function generateSummary(info: RepositoryAnalysis) {
     parts.push(`${info.ci} CI`);
   }
 
-  return parts.join(", ");
+  return parts.length
+    ? parts.join(", ")
+    : "Repository characteristics could not be inferred.";
 }
 
 export function analyzeRepository(info: RepositoryAnalysis) {
   const score = calculateRepositoryScore(info);
+
+  const ai: AIInsight = generateAIInsights({
+    framework: info.framework,
+    language: info.language,
+    packageManager: info.packageManager,
+    docker: info.docker,
+    prisma: info.prisma,
+    testing: info.testing,
+    ci: info.ci,
+    architecture: info.architecture,
+    metrics: info.metrics,
+  });
 
   return {
     ...info,
     score,
     complexity: repositoryComplexity(score),
     summary: generateSummary(info),
+    ai,
   };
 }
 
@@ -95,9 +133,16 @@ export async function saveAnalysis(
     testing: string | null;
     deployment: string | null;
     linting: string | null;
+    ai?: AIInsight;
     aiReport?: Prisma.InputJsonValue;
+    repositoryTree?: Prisma.InputJsonValue;
+    importantFiles?: Prisma.InputJsonValue;
+    repositoryFiles?: Prisma.InputJsonValue;
   }
 ) {
+  const aiReport: Prisma.InputJsonValue =
+    data.aiReport ?? (data.ai as unknown as Prisma.InputJsonValue);
+
   return prisma.analysis.create({
     data: {
       projectId,
@@ -111,19 +156,38 @@ export async function saveAnalysis(
       deployment: data.deployment,
       linting: data.linting,
 
-      aiReport: data.aiReport,
+      aiReport,
+
+      repositoryTree: data.repositoryTree,
+      importantFiles: data.importantFiles,
+      repositoryFiles: data.repositoryFiles,
     },
   });
 }
 
 // Get the latest saved analysis for a project
 export async function getLatestAnalysis(projectId: string) {
-  return prisma.analysis.findFirst({
+  const analyses = await prisma.analysis.findMany({
     where: {
       projectId,
     },
     orderBy: {
       createdAt: "desc",
     },
+    take: 2,
   });
+
+  const withAI = (record: (typeof analyses)[number] | null) => {
+    if (!record) return null;
+
+    return {
+      ...record,
+      ai: (record.aiReport as unknown as AIInsight) ?? null,
+    };
+  };
+
+  return {
+    current: withAI(analyses[0] ?? null),
+    previous: withAI(analyses[1] ?? null),
+  };
 }

@@ -1,58 +1,171 @@
 "use client";
 
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Boxes,
+  ChevronDown,
+  LayoutDashboard,
+  Layers,
+  Database,
+  Globe,
+  Server,
+  GitBranch,
+} from "lucide-react";
+
 interface ArchitectureCardProps {
-  architecture: string;
+  architecture: any;
   complexity: string;
+}
+
+function Row({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: any;
+  label: string;
+  value: any;
+}) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-border bg-background/40 px-4 py-3">
+      <div className="flex items-center gap-3">
+        <Icon size={16} className="text-primary" />
+        <span className="text-sm text-muted-foreground">
+          {label}
+        </span>
+      </div>
+
+      <span className="font-medium text-foreground">
+        {value ?? "Unknown"}
+      </span>
+    </div>
+  );
 }
 
 export default function ArchitectureCard({
   architecture,
   complexity,
 }: ArchitectureCardProps) {
+  const [expanded, setExpanded] = useState(true);
+
   return (
-    <div className="mt-8 rounded-2xl border bg-white p-6 shadow-sm">
+    <motion.div
+      initial={{ opacity: 0, y: 25 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      className="rounded-2xl border border-border bg-card p-6"
+    >
+      <button
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center justify-between"
+      >
+        <div className="flex items-center gap-3">
+          <div className="rounded-lg bg-primary/10 p-2">
+            <Boxes
+              size={18}
+              className="text-primary"
+            />
+          </div>
 
-      <h2 className="text-2xl font-bold text-gray-900">
-        🏗 Architecture Intelligence
-      </h2>
+          <div className="text-left">
+            <h2 className="font-semibold">
+              Architecture Intelligence
+            </h2>
 
-      <p className="mt-1 text-sm text-gray-500">
-        AI-generated analysis of repository structure
-      </p>
-
-
-      <div className="mt-6 grid gap-5 md:grid-cols-2">
-
-
-        <div className="rounded-xl border bg-gray-50 p-5">
-
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500">
-            Architecture
-          </h3>
-
-          <p className="mt-3 leading-7 text-gray-700">
-            {architecture || "No architecture information available."}
-          </p>
-
+            <p className="text-xs text-muted-foreground">
+              AI-generated analysis of repository structure
+            </p>
+          </div>
         </div>
 
+        <motion.div
+          animate={{
+            rotate: expanded ? 180 : 0,
+          }}
+        >
+          <ChevronDown size={18} />
+        </motion.div>
+      </button>
 
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            initial={{
+              height: 0,
+              opacity: 0,
+            }}
+            animate={{
+              height: "auto",
+              opacity: 1,
+            }}
+            exit={{
+              height: 0,
+              opacity: 0,
+            }}
+            className="overflow-hidden"
+          >
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
 
-        <div className="rounded-xl border bg-gray-50 p-5">
+              <Row
+                icon={LayoutDashboard}
+                label="Project Type"
+                value={architecture?.projectType}
+              />
 
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-gray-500">
-            Complexity
-          </h3>
+              <Row
+                icon={Layers}
+                label="Architecture"
+                value={architecture?.architecture}
+              />
 
-          <p className="mt-3 leading-7 text-gray-700">
-            {complexity || "No complexity information available."}
-          </p>
+              <Row
+                icon={Globe}
+                label="Frontend"
+                value={architecture?.frontend}
+              />
 
-        </div>
+              <Row
+                icon={Server}
+                label="Backend"
+                value={architecture?.backend ?? "None"}
+              />
 
+              <Row
+                icon={GitBranch}
+                label="API Style"
+                value={architecture?.apiStyle}
+              />
 
-      </div>
+              <Row
+                icon={Database}
+                label="Patterns"
+                value={
+                  architecture?.patterns?.join(", ") ??
+                  "Unknown"
+                }
+              />
 
-    </div>
+              <Row
+                icon={Boxes}
+                label="Monorepo"
+                value={
+                  architecture?.monorepo
+                    ? "Yes"
+                    : "No"
+                }
+              />
+
+              <Row
+                icon={Boxes}
+                label="Complexity"
+                value={complexity}
+              />
+
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   );
 }

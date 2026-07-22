@@ -17,129 +17,208 @@ export interface RepositoryInfo {
   linting: string | null;
 }
 
-export function analyzeRepository(
-  files: string[]
-): RepositoryInfo {
-  const has = (name: string) =>
-    files.some((file) =>
-      file.toLowerCase().includes(name.toLowerCase())
+export function analyzeRepository(files: string[]): RepositoryInfo {
+  const normalized = files.map((f) => f.toLowerCase());
+
+  const has = (...patterns: string[]) =>
+    patterns.some((pattern) =>
+      normalized.some((file) => file.includes(pattern.toLowerCase()))
     );
 
-  const packageFiles = files.join(" ").toLowerCase();
+  const framework =
+    has("next.config", "app/layout", "app/page")
+      ? "Next.js"
+      : has("nest-cli.json")
+      ? "NestJS"
+      : has("vite.config")
+      ? "React/Vite"
+      : has("angular.json")
+      ? "Angular"
+      : has("nuxt")
+      ? "Nuxt"
+      : has("vue.config")
+      ? "Vue"
+      : has("manage.py")
+      ? "Django"
+      : has("fastapi")
+      ? "FastAPI"
+      : has("package.json")
+      ? "Node.js"
+      : null;
 
-  return {
-    framework:
-      has("next.config") || has("next")
-        ? "Next.js"
-        : has("nest-cli") || has("@nestjs")
-        ? "NestJS"
-        : has("vite.config") || has("react")
-        ? "React"
-        : has("angular.json")
-        ? "Angular"
-        : has("vue.config") || has("nuxt")
-        ? "Vue"
-        : has("fastapi")
-        ? "FastAPI"
-        : has("manage.py")
-        ? "Django"
-        : has("express")
-        ? "Express"
-        : has("package.json")
-        ? "Node.js"
-        : null,
-
-    language: has("tsconfig.json")
+  const language =
+    has("tsconfig.json")
       ? "TypeScript"
       : has(".py")
       ? "Python"
-      : "JavaScript",
+      : has(".java")
+      ? "Java"
+      : has(".go")
+      ? "Go"
+      : has(".rs")
+      ? "Rust"
+      : has(".csproj")
+      ? "C#"
+      : "JavaScript";
 
-    packageManager:
-      has("pnpm-lock.yaml")
-        ? "pnpm"
-        : has("yarn.lock")
-        ? "yarn"
-        : has("package-lock.json")
-        ? "npm"
-        : null,
+  const packageManager =
+    has("pnpm-lock.yaml")
+      ? "pnpm"
+      : has("yarn.lock")
+      ? "yarn"
+      : has("package-lock.json")
+      ? "npm"
+      : has("bun.lock", "bun.lockb")
+      ? "bun"
+      : null;
 
-    docker:
-      has("dockerfile") ||
-      has("docker-compose"),
+  const docker = has("dockerfile", "docker-compose");
 
-    prisma:
-      has("schema.prisma"),
+  const prisma = has("schema.prisma");
 
-    testing:
-      has("jest")
-        ? "Jest"
-        : has("vitest")
-        ? "Vitest"
-        : has("pytest")
-        ? "PyTest"
-        : null,
+  const testing =
+    has("playwright")
+      ? "Playwright"
+      : has("cypress")
+      ? "Cypress"
+      : has("vitest")
+      ? "Vitest"
+      : has("jest")
+      ? "Jest"
+      : has("mocha")
+      ? "Mocha"
+      : has("ava")
+      ? "AVA"
+      : has("supertest")
+      ? "Supertest"
+      : has("pytest")
+      ? "PyTest"
+      : has("__tests__", "test/", "tests/")
+      ? "Custom"
+      : null;
 
-    ci:
-      has(".github/workflows")
-        ? "GitHub Actions"
-        : has(".gitlab-ci")
-        ? "GitLab CI"
-        : null,
+  const ci =
+    has(".github/workflows")
+      ? "GitHub Actions"
+      : has(".gitlab-ci")
+      ? "GitLab CI"
+      : has("azure-pipelines")
+      ? "Azure Pipelines"
+      : null;
 
-    database:
-      has("schema.prisma")
-        ? "Prisma"
-        : has("postgres")
-        ? "PostgreSQL"
-        : has("mysql")
-        ? "MySQL"
-        : has("mongodb") || has("mongoose")
-        ? "MongoDB"
-        : has("redis")
-        ? "Redis"
-        : null,
+  const database =
+    prisma
+      ? "Prisma"
+      : has(
+          "mongoose",
+          "mongodb",
+          "mongo",
+          "mongodb+srv"
+        )
+      ? "MongoDB"
+      : has(
+          "postgres",
+          "postgresql",
+          "pg"
+        )
+      ? "PostgreSQL"
+      : has(
+          "mysql",
+          "mysql2"
+        )
+      ? "MySQL"
+      : has(
+          "sqlite",
+          ".db"
+        )
+      ? "SQLite"
+      : has("redis")
+      ? "Redis"
+      : has("sequelize")
+      ? "Sequelize"
+      : has("typeorm")
+      ? "TypeORM"
+      : has("drizzle")
+      ? "Drizzle"
+      : null;
 
-    auth:
-      packageFiles.includes("next-auth") ||
-      has("nextauth")
-        ? "NextAuth"
-        : has("clerk")
-        ? "Clerk"
-        : has("supabase")
-        ? "Supabase Auth"
-        : has("firebase")
-        ? "Firebase Auth"
-        : has("jwt") || has("jsonwebtoken")
-        ? "JWT"
-        : null,
-            styling:
-      packageFiles.includes("tailwind")
-        ? "Tailwind CSS"
-        : packageFiles.includes("bootstrap")
-        ? "Bootstrap"
-        : packageFiles.includes("@mui")
-        ? "Material UI"
-        : packageFiles.includes("styled-components")
-        ? "Styled Components"
-        : null,
+  const auth =
+    has("next-auth")
+      ? "NextAuth"
+      : has("clerk")
+      ? "Clerk"
+      : has("supabase")
+      ? "Supabase"
+      : has("firebase")
+      ? "Firebase"
+      : has("jsonwebtoken", "jwt")
+      ? "JWT"
+      : has("passport")
+      ? "Passport"
+      : has("express-session")
+      ? "Express Session"
+      : has("oauth")
+      ? "OAuth"
+      : null;
 
-    deployment:
-      has("vercel.json")
-        ? "Vercel"
-        : has("netlify.toml")
-        ? "Netlify"
-        : has("dockerfile")
-        ? "Docker"
-        : null,
+  const styling =
+    has("tailwind")
+      ? "Tailwind CSS"
+      : has("shadcn")
+      ? "Shadcn UI"
+      : has("@mui")
+      ? "Material UI"
+      : has("bootstrap")
+      ? "Bootstrap"
+      : has("styled-components")
+      ? "Styled Components"
+      : null;
 
-    linting:
-      has(".eslintrc") ||
-      packageFiles.includes("eslint")
-        ? "ESLint"
-        : packageFiles.includes("@biomejs")
-        ? "Biome"
-        : null,
+  const deployment =
+    has("vercel.json")
+      ? "Vercel"
+      : has(
+          "railway.json",
+          "railway.toml"
+        )
+      ? "Railway"
+      : has("render.yaml")
+      ? "Render"
+      : has("netlify.toml")
+      ? "Netlify"
+      : has("fly.toml")
+      ? "Fly.io"
+      : has("docker-compose.yml")
+      ? "Docker Compose"
+      : docker
+      ? "Docker"
+      : null;
+
+  const linting =
+    has(
+      ".eslintrc",
+      ".eslintrc.js",
+      ".eslintrc.json",
+      "eslint.config.js",
+      "eslint.config.mjs"
+    )
+      ? "ESLint"
+      : has("@biomejs")
+      ? "Biome"
+      : null;
+
+  return {
+    framework,
+    language,
+    packageManager,
+    docker,
+    prisma,
+    testing,
+    ci,
+    database,
+    auth,
+    styling,
+    deployment,
+    linting,
   };
-  
 }

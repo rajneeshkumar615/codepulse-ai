@@ -16,50 +16,117 @@ export function askRepoQuestion(
   const a = input.analysis;
 
   let answer = "";
-  let confidence = 60;
+  let confidence = 90;
   const references: string[] = [];
 
-  // 🧠 What does repo do
-  if (q.includes("what") && q.includes("do")) {
-    answer = `This project is a ${a.framework || "Node.js"} application written in ${a.language || "unknown language"}. It follows a ${a.architecture?.type || "standard"} structure.`;
-    confidence = 80;
-    references.push("framework", "architecture");
+  // Summary
+  if (
+    q.includes("summary") ||
+    q.includes("overview") ||
+    q.includes("what does")
+  ) {
+    answer =
+      a.summary ||
+      "No repository summary is available.";
+
+    references.push("summary");
   }
 
-  // 🧠 Architecture question
-  else if (q.includes("architecture") || q.includes("structure")) {
-    answer = `The project uses ${a.architecture?.type || "unknown"} architecture with layers: ${
-      a.architecture?.layers?.join(", ") || "not clearly defined"
-    }.`;
-    confidence = 85;
+  // Architecture
+  else if (
+    q.includes("architecture") ||
+    q.includes("structure")
+  ) {
+    answer =
+      a.architecture ||
+      "Architecture information is unavailable.";
+
     references.push("architecture");
   }
 
-  // 🧠 Backend question
-  else if (q.includes("backend")) {
-    answer = a.ci
-      ? "Backend is structured with CI/CD and service-based modules."
-      : "Backend exists but CI/CD setup is missing.";
-    confidence = 70;
-    references.push("ci");
+  // Strengths
+  else if (
+    q.includes("strength") ||
+    q.includes("good")
+  ) {
+    answer = Array.isArray(a.strengths)
+      ? a.strengths.join("\n• ")
+      : "No strengths detected.";
+
+    references.push("strengths");
   }
 
-  // 🧠 Risk analysis
-  else if (q.includes("risk") || q.includes("safe")) {
-    const risks = a.ai?.risks || [];
+  // Weaknesses
+  else if (
+    q.includes("weak") ||
+    q.includes("issue") ||
+    q.includes("problem")
+  ) {
+    answer = Array.isArray(a.weaknesses)
+      ? a.weaknesses.join("\n• ")
+      : "No weaknesses detected.";
+
+    references.push("weaknesses");
+  }
+
+  // Security
+  else if (q.includes("security")) {
+    answer = Array.isArray(a.security)
+      ? a.security.join("\n• ")
+      : "No security analysis available.";
+
+    references.push("security");
+  }
+
+  // Performance
+  else if (
+    q.includes("performance") ||
+    q.includes("speed")
+  ) {
+    answer = Array.isArray(a.performance)
+      ? a.performance.join("\n• ")
+      : "No performance analysis available.";
+
+    references.push("performance");
+  }
+
+  // Recommendations
+  else if (
+    q.includes("recommend") ||
+    q.includes("improve")
+  ) {
+    answer = Array.isArray(a.recommendations)
+      ? a.recommendations.join("\n• ")
+      : "No recommendations available.";
+
+    references.push("recommendations");
+  }
+
+  // Complexity
+  else if (q.includes("complexity")) {
     answer =
-      risks.length > 0
-        ? `Main risks: ${risks.join(", ")}`
-        : "No major risks detected in current analysis.";
-    confidence = 75;
-    references.push("ai.risks");
+      a.complexity ||
+      "Complexity information unavailable.";
+
+    references.push("complexity");
   }
 
-  // 🧠 Default fallback
+  // Score
+  else if (
+    q.includes("score") ||
+    q.includes("rating")
+  ) {
+    answer = `Engineering Score: ${a.score}/100`;
+
+    references.push("score");
+  }
+
+  // Default
   else {
     answer =
-      "I analyzed the repository structure but need more specific question (architecture, backend, risks, etc.).";
-    confidence = 50;
+      "I can answer questions about the repository summary, architecture, strengths, weaknesses, security, performance, complexity, recommendations, or engineering score.";
+
+    confidence = 60;
   }
 
   return {

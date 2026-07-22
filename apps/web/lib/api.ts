@@ -42,11 +42,17 @@ export async function apiGet(path: string) {
   return handleResponse(res);
 }
 
-export async function apiPost(path: string, body: any) {
+export async function apiPost(
+  path: string,
+  body?: any
+) {
   const res = await fetch(`${BASE_URL}${path}`, {
     method: "POST",
     headers: getHeaders(),
-    body: JSON.stringify(body),
+    body:
+      body !== undefined
+        ? JSON.stringify(body)
+        : undefined,
   });
 
   return handleResponse(res);
@@ -69,4 +75,8 @@ export async function apiDelete(path: string) {
   });
 
   return handleResponse(res);
+}
+
+export async function getAnalysisHistory(projectId: string) {
+  return apiGet(`/api/projects/${projectId}/analysis/history`);
 }

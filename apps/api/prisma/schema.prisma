@@ -82,16 +82,35 @@ model Project {
 }
 
 model Analysis {
-  id             String   @id @default(cuid())
-  projectId      String
-  framework      String?
-  language       String?
+  id String @id @default(cuid())
+
+  projectId String
+
+  framework String?
+  language String?
   packageManager String?
-  styling        String?
-  testing        String?
-  deployment     String?
-  linting        String?
-  aiReport       Json?
-  createdAt      DateTime @default(now())
-  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  styling String?
+  testing String?
+  deployment String?
+  linting String?
+
+  score Int?
+  complexity String?
+  summary String?
+
+  repository Json?
+  architecture Json?
+  metrics Json?
+  repositoryHealth Json?
+
+  aiReport Json?
+
+  repositoryTree Json?
+  importantFiles Json?
+  repositoryFiles Json?
+
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }

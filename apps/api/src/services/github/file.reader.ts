@@ -18,16 +18,22 @@ export async function getFileContent(
       ref: branch,
     });
 
-    if (Array.isArray(data)) {
-      return null;
+    if (Array.isArray(data)) return null;
+    if (!("content" in data)) return null;
+
+    const content = Buffer.from(
+      data.content,
+      "base64"
+    ).toString("utf8");
+
+    // Skip extremely large files
+    if (content.length > 20000) {
+      return content.slice(0, 20000);
     }
 
-    if (!("content" in data)) {
-      return null;
-    }
-
-    return Buffer.from(data.content, "base64").toString("utf8");
-  } catch {
+    return content;
+  } catch (error) {
+console.warn(`Unable to load ${path}: ${String(error)}`);
     return null;
   }
 }

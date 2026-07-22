@@ -1,6 +1,9 @@
 "use client";
 
-interface Props {
+import { motion } from "framer-motion";
+import { fadeInUp } from "@/lib/animation";
+
+interface ReportStatCardProps {
   title: string;
   value: string | number;
 }
@@ -8,20 +11,19 @@ interface Props {
 export default function ReportStatCard({
   title,
   value,
-}: Props) {
+}: ReportStatCardProps) {
   return (
-    <div className="group rounded-2xl border bg-white p-5 shadow-sm transition hover:shadow-md">
-
-      <p className="text-sm font-medium text-gray-500">
+    <motion.div
+      variants={fadeInUp}
+      className="rounded-xl border border-border bg-card px-4 py-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-foreground/20"
+    >
+      <p className="text-[11px] uppercase tracking-wide text-foreground/40">
         {title}
       </p>
 
-      <h3 className="mt-3 truncate text-2xl font-bold text-gray-900">
+      <p className="mt-1 truncate font-mono text-lg font-semibold text-foreground">
         {value || "--"}
-      </h3>
-
-      <div className="mt-4 h-1 w-10 rounded-full bg-gray-200 transition group-hover:w-16" />
-
-    </div>
+      </p>
+    </motion.div>
   );
 }
