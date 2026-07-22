@@ -1,4 +1,5 @@
 import { Router } from "express";
+
 import {
   testAuth,
   register,
@@ -16,15 +17,37 @@ import {
 
 const router = Router();
 
-// test route
+//
+// 🧪 TEST ROUTE (no auth needed)
+//
 router.get("/test", testAuth);
 
-// auth routes
-router.post("/register", validate(registerSchema), register);
+//
+// 🔐 AUTH ROUTES
+//
 
-router.post("/login", validate(loginSchema), login);
+// REGISTER USER
+router.post(
+  "/register",
+  validate(registerSchema),
+  register
+);
 
-// protected route
-router.get("/profile", authMiddleware, profile);
+// LOGIN USER
+router.post(
+  "/login",
+  validate(loginSchema),
+  login
+);
+
+//
+// 🔒 PROTECTED ROUTE
+// (requires JWT token)
+//
+router.get(
+  "/profile",
+  authMiddleware,
+  profile
+);
 
 export default router;

@@ -1,14 +1,30 @@
+/**
+ * Parse a GitHub repository URL.
+ *
+ * Supported:
+ * https://github.com/vercel/next.js
+ * https://github.com/vercel/next.js.git
+ * https://github.com/vercel/next.js/
+ */
 export function parseGithubUrl(url: string) {
-  const regex = /^https?:\/\/github\.com\/([^\/]+)\/([^\/]+?)(?:\.git)?\/?$/;
+  try {
+    const parsed = new URL(url);
 
-  const match = url.match(regex);
+    if (parsed.hostname !== "github.com") {
+      throw new Error("Only GitHub repositories are supported.");
+    }
 
-  if (!match) {
-    throw new Error("Invalid GitHub URL");
+    const parts = parsed.pathname.split("/").filter(Boolean);
+
+    if (parts.length < 2) {
+      throw new Error("Invalid GitHub repository URL.");
+    }
+
+    return {
+      owner: parts[0],
+      repo: parts[1].replace(/\.git$/, ""),
+    };
+  } catch {
+    throw new Error("Invalid GitHub URL.");
   }
-
-  return {
-    owner: match[1],
-    repo: match[2],
-  };
 }

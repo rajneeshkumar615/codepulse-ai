@@ -6,7 +6,15 @@
   "author": "Rajneesh Kumar",
   "license": "MIT",
   "packageManager": "pnpm@11.9.0",
-  "scripts": {},
+
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "start": "turbo start",
+    "clean": "turbo clean"
+  },
+
   "devDependencies": {
     "turbo": "^2.10.2"
   }
