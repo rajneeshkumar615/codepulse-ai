@@ -2,17 +2,12 @@ import "dotenv/config";
 
 import express from "express";
 import cors from "cors";
+
 import authRoutes from "./routes/auth.routes";
 import projectRoutes from "./routes/project.routes";
 import chatRoutes from "./routes/chat.routes";
 import healthRoutes from "./routes/health.routes";
 import aiRoutes from "./routes/ai.routes";
-
-console.log("authRoutes:", authRoutes);
-console.log("projectRoutes:", projectRoutes);
-console.log("chatRoutes:", chatRoutes);
-console.log("aiRoutes:", aiRoutes);
-console.log("healthRoutes:", healthRoutes);
 
 const app = express();
 
@@ -32,7 +27,7 @@ app.use(
         return callback(null, true);
       }
 
-      return callback(new Error("CORS blocked"));
+      return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
   })
@@ -46,8 +41,8 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/health", healthRoutes);
 
-const PORT = 4000;
+const PORT = process.env.PORT || 4000;
 
 app.listen(PORT, () => {
-  console.log(`🚀 API running on http://localhost:${PORT}`);
+  console.log(`🚀 API running on port ${PORT}`);
 });
