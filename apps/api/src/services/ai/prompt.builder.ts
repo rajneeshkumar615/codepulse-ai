@@ -1,17 +1,6 @@
 export function buildRepositoryPrompt(context: any) {
   return `
-You are a Principal Software Engineer, Staff Engineer and Engineering Manager.
-
-You have over 20 years of experience reviewing large-scale production systems.
-
-You have worked at:
-
-- Google
-- Netflix
-- Stripe
-- Vercel
-
-Your responsibility is to perform a real engineering audit.
+You are a Principal Software Engineer performing a production readiness review for a production repository.
 
 DO NOT behave like ChatGPT.
 
@@ -33,21 +22,17 @@ If something cannot be determined from the repository context, explicitly state:
 
 "Cannot be inferred from repository."
 
-Evaluate the repository on:
+Evaluate:
 
-- Architecture
-- Maintainability
-- Scalability
-- Security
-- Performance
-- Code Organization
-- Folder Structure
-- Documentation
-- Testing Strategy
-- Engineering Practices
-- Dependency Health
-- Technical Debt
-- Production Readiness
+• Architecture
+• Maintainability
+• Scalability
+• Security
+• Performance
+• Documentation
+• Testing
+• Technical Debt
+• Production Readiness
 
 Every recommendation MUST:
 
@@ -64,76 +49,28 @@ Avoid generic AI advice.
 
 Return ONLY valid JSON.
 
-{
-  "score": 81,
+Return a JSON object with the following top-level keys:
 
-  "metrics": {
-    "maintainability": 84,
-    "security": 76,
-    "performance": 71,
-    "architecture": 82,
-    "documentation": 89,
-    "testing": 43
-  },
+score
+metrics
+riskAnalysis
+repositoryFacts
+repositoryMaturity
+dependencyHealth
+productionReadiness
+executiveSummary
+summary
+complexity
+architecture
+strengths
+weaknesses
+security
+performance
+engineeringInsights
+recommendations
+roadmap
 
-  "riskAnalysis": {
-    "highestRisk":"",
-    "technicalDebt":"",
-    "deploymentReadiness":"",
-    "overall":""
-  },
-
-  "repositoryFacts":{
-      "frameworks":[],
-      "languages":[],
-      "databases":[],
-      "deployment":[],
-      "testing":[],
-      "ci":[],
-      "packageManager":"",
-      "confidence":""
-  },
-
-  "repositoryMaturity":{
-      "level":"",
-      "reason":""
-  },
-
-  "dependencyHealth":{
-      "overall":"",
-      "outdatedPackages":"",
-      "securityRisk":"",
-      "notes":""
-  },
-
-  "productionReadiness":{
-      "grade":"",
-      "ready":true,
-      "criticalBlockers":[],
-      "deploymentRisks":[],
-      "summary":""
-  },
-
-  "executiveSummary":"",
-  "summary":"",
-  "complexity":"",
-
-  "architecture":{
-      "summary":"",
-      "confidence":""
-  },
-
-  "strengths":[],
-  "weaknesses":[],
-  "security":[],
-  "performance":[],
-
-  "engineeringInsights":[],
-
-  "recommendations":[],
-
-  "roadmap":[]
-}
+Do not include any additional keys.
 
 ------------------------------------------------------------
 
@@ -159,24 +96,16 @@ Engineering Score
 ====================
 ${context.engineeringScore}
 
-Repository Intelligence
-====================
-${JSON.stringify(context.intelligence, null, 2)}
-
 Package Analysis
 ====================
 ${JSON.stringify(context.package, null, 2)}
-
-Engineering Signals
-====================
-${JSON.stringify(context.engineering, null, 2)}
 
 Repository Tree
 ====================
 ${JSON.stringify(
   (context.tree || [])
     .filter((x: any) => x.type === "blob")
-    .slice(0, 80)
+    .slice(0, 20)
     .map((x: any) => x.path),
   null,
   2
@@ -184,26 +113,20 @@ ${JSON.stringify(
 
 Important Files
 ====================
-${JSON.stringify(Object.keys(context.files || {}), null, 2)}
-
-Repository Statistics
-====================
-${JSON.stringify(context.repositoryStats || {}, null, 2)}
-
-Analysis Metadata
-====================
-${JSON.stringify(context.analysisMetadata || {}, null, 2)}
+${JSON.stringify(Object.keys(context.files || {}).slice(0, 15), null, 2)}
 
 Important File Contents
 ====================
 ${JSON.stringify(
   Object.fromEntries(
-    Object.entries(context.files || {}).map(([k, v]) => [
-      k,
-      typeof v === "string"
-        ? v.substring(0, 1000)
-        : v,
-    ])
+    Object.entries(context.files || {})
+      .slice(0, 8)
+      .map(([k, v]) => [
+        k,
+        typeof v === "string"
+          ? v.substring(0, 500)
+          : v,
+      ])
   ),
   null,
   2
@@ -233,32 +156,36 @@ Instructions
 13. When confidence is low, explicitly say so.
 14. Return ONLY valid JSON.
 
-15. Maximum response length: 4000 characters.
+15. Keep the total response under 2500 tokens.
 
-16. Do not repeat information.
+16. Keep every array to at most 5 items.
 
-17. Keep every array under 5 items.
+17. Keep each description under two sentences.
 
-18. Keep every description under 2 sentences.
+18. Return raw JSON only.
 
-19. Never output markdown.
+Every required field must be present.
 
-20. Never output \`\`\`.
+Never omit a key.
 
-21. Every JSON object must be closed.
+Use [] instead of null for arrays.
 
-22. Every array must be closed.
+Use "" instead of null for strings.
 
-23. Do not include trailing commas.
+Use {} instead of null for objects.
 
-24. First extract repository facts.
-25. Then perform engineering analysis.
-26. Never confuse assumptions with facts.
-27. Every recommendation must reference repository evidence.
-28. Never contradict deterministic analysis.
-29. Repository metrics are authoritative.
-30. If deterministic analysis detects a framework, never claim a different one.
-31. If evidence is insufficient, explicitly answer:
+Never output comments.
+
+Never output explanations outside JSON.
+
+19. First extract repository facts.
+20. Then perform engineering analysis.
+21. Never confuse assumptions with facts.
+22. Every recommendation must reference repository evidence.
+23. Never contradict deterministic analysis.
+24. Repository metrics are authoritative.
+25. If deterministic analysis detects a framework, never claim a different one.
+26. If evidence is insufficient, explicitly answer:
 "Cannot be inferred from repository."
 
 Metrics must ALWAYS contain integer values between 0 and 100.
@@ -269,34 +196,27 @@ Never return null metrics.
 
 Return exactly six engineering metrics.
 
-The overall score must approximately equal the weighted average of those metrics.
+If evidence is missing, keep the field but write:
+"Cannot be inferred from repository."
 
 Evidence Rules
 
 Every engineering observation must reference one or more repository files.
 
-Example:
-
-Evidence:
-package.json
-src/server.ts
-prisma/schema.prisma
-
-Never write:
-
-"The project uses PostgreSQL."
-
-Instead write:
-
-Evidence:
-prisma/schema.prisma
-
-The repository uses PostgreSQL.
-
 If evidence does not exist,
 respond:
 
 Cannot be inferred from repository.
+
+Before returning the response, internally verify that:
+
+- the JSON is syntactically valid
+- every object is closed
+- every array is closed
+- every required key exists
+- there are no trailing commas
+
+Only then return the JSON.
 
 `;
 }

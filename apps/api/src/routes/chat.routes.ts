@@ -15,14 +15,9 @@ router.post("/ask", async (req, res) => {
       });
     }
 
-    const answer = await repositoryChat(
-      projectId,
-      question
-    );
+    const answer = await repositoryChat(projectId, question);
 
-    const confidence = answer.startsWith(
-      "Cannot be determined"
-    )
+    const confidence = answer.startsWith("Cannot be determined")
       ? 40
       : 90;
 
@@ -47,11 +42,7 @@ router.post("/ask", async (req, res) => {
 
 router.post("/file", async (req, res) => {
   try {
-    const {
-      projectId,
-      filePath,
-      question,
-    } = req.body;
+    const { projectId, filePath, question } = req.body;
 
     if (!projectId || !filePath || !question) {
       return res.status(400).json({

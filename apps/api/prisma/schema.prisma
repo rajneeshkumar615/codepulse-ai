@@ -15,68 +15,46 @@ model User {
   password  String?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-  projects  Project[]
+
+  projects Project[]
 }
 
 model Project {
-  id String @id @default(cuid())
+  id              String   @id @default(cuid())
 
-  name String
+  name            String
+  description     String?
+  githubUrl       String?
 
-  description String?
+  githubOwner     String?
+  githubRepo      String?
+  defaultBranch   String?
 
-  githubUrl String?
+  stars           Int?
+  forks           Int?
+  watchers        Int?
+  subscribers     Int?
 
-  // GitHub repository identity
-  githubOwner String?
+  language        String?
+  topics          Json?
 
-  githubRepo String?
+  visibility      String?
+  isPrivate       Boolean?
+  openIssues      Int?
 
-  defaultBranch String?
+  homepage        String?
+  license         String?
+  repositorySize  Int?
 
-  // GitHub statistics
-  stars Int?
-
-  forks Int?
-
-  watchers Int?
-
-  subscribers Int?
-
-  // Technology
-  language String?
-
-  // Repository metadata
-  topics Json?
-
-  visibility String?
-
-  isPrivate Boolean?
-
-  openIssues Int?
-
-  // Extra GitHub information
-  homepage String?
-
-  license String?
-
-  repositorySize Int?
-
-  // GitHub timestamps
   createdAtGithub DateTime?
-
   updatedAtGithub DateTime?
+  pushedAtGithub  DateTime?
 
-  pushedAtGithub DateTime?
-
-  // Local timestamps
   createdAt DateTime @default(now())
-
   updatedAt DateTime @updatedAt
 
   userId String
-
-  user User @relation(fields: [userId], references: [id])
+  user   User @relation(fields: [userId], references: [id])
 
   analyses Analysis[]
 }
@@ -86,26 +64,32 @@ model Analysis {
 
   projectId String
 
+  // Repository Detection
   framework String?
   language String?
   packageManager String?
 
+  // Tooling
   styling String?
   testing String?
   deployment String?
   linting String?
 
+  // Intelligence
   score Int?
   complexity String?
   summary String?
 
+  // Structured Analysis
   repository Json?
   architecture Json?
   metrics Json?
   repositoryHealth Json?
 
+  // AI Report
   aiReport Json?
 
+  // Repository Data
   repositoryTree Json?
   importantFiles Json?
   repositoryFiles Json?

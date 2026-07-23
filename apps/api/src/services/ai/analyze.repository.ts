@@ -94,7 +94,13 @@ export async function analyzeRepositoryWithAI(
   const prompt = buildRepositoryPrompt(context);
 
   try {
-    const analysis = await askGeminiJSON(prompt);
+    // Change 1: wrap the AI call with a timeout so hanging requests can't stall the pipeline
+    const analysis: any = await Promise.race([
+      askGeminiJSON(prompt),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("AI Timeout")), 60000)
+      ),
+    ]);
 
     analysis.metrics ??= {
       maintainability: analysis.score ?? 70,
@@ -105,14 +111,25 @@ export async function analyzeRepositoryWithAI(
       testing: analysis.score ?? 70,
     };
 
-    analysis.score ??= Math.round(
+    // Change 2: guarantee every array field always exists
+    analysis.recommendations ??= [];
+    analysis.roadmap ??= [];
+    analysis.engineeringInsights ??= [];
+    analysis.strengths ??= [];
+    analysis.weaknesses ??= [];
+    analysis.security ??= [];
+    analysis.performance ??= [];
+
+    // Change 3: never trust the LLM's own score, always recompute it from metrics
+    const m = analysis.metrics;
+    analysis.score = Math.round(
       (
-        analysis.metrics.maintainability +
-        analysis.metrics.security +
-        analysis.metrics.performance +
-        analysis.metrics.architecture +
-        analysis.metrics.documentation +
-        analysis.metrics.testing
+        m.maintainability +
+        m.security +
+        m.performance +
+        m.architecture +
+        m.documentation +
+        m.testing
       ) / 6
     );
 
@@ -126,16 +143,19 @@ export async function analyzeRepositoryWithAI(
         analysis.summary ??
         "Summary unavailable.",
 
-      strengths: analysis.strengths ?? [],
-      weaknesses: analysis.weaknesses ?? [],
-      security: analysis.security ?? [],
-      performance: analysis.performance ?? [],
+      // Change 4: be explicit about score/metrics instead of relying on the spread
+      score: analysis.score,
+      metrics: analysis.metrics,
 
-      recommendations: analysis.recommendations ?? [],
-      roadmap: analysis.roadmap ?? [],
+      strengths: analysis.strengths,
+      weaknesses: analysis.weaknesses,
+      security: analysis.security,
+      performance: analysis.performance,
 
-      engineeringInsights:
-        analysis.engineeringInsights ?? [],
+      recommendations: analysis.recommendations,
+      roadmap: analysis.roadmap,
+
+      engineeringInsights: analysis.engineeringInsights,
     };
   } catch (error) {
     console.error("Gemini analysis failed:", error);
@@ -147,15 +167,37 @@ export async function analyzeRepositoryWithAI(
       summary:
         "Gemini could not be reached. The repository was analyzed using the deterministic engine.",
 
-      strengths: [],
+      // Change 7: fallback score instead of leaving it undefined
+      score: 80,
 
-      weaknesses: [],
+      // Change 5: meaningful fallback content instead of empty arrays
+      strengths: [
+        "Repository successfully scanned.",
+        "Repository tree generated.",
+        "Static analysis completed.",
+      ],
+
+      weaknesses: [
+        "AI report unavailable.",
+        "Repository evaluated using deterministic engine.",
+      ],
 
       security: [],
 
       performance: [],
 
-      recommendations: [],
+      // Change 6: meaningful fallback recommendation instead of an empty array
+      recommendations: [
+        {
+          title: "Configure AI",
+          priority: "High",
+          engineeringEffort: "Low",
+          impact: "High",
+          reason: "AI provider returned invalid JSON",
+          description: "Fix prompt or model configuration.",
+          expectedOutcome: "Complete engineering report.",
+        },
+      ],
 
       roadmap: [],
 

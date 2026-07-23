@@ -5,17 +5,12 @@ const router = Router();
 
 router.post("/", async (req, res) => {
   try {
-    const {
-      projectId,
-      filePath,
-      question,
-    } = req.body;
+    const { projectId, filePath, question } = req.body;
 
     if (!projectId || !filePath || !question) {
       return res.status(400).json({
         success: false,
-        message:
-          "projectId, filePath and question are required.",
+        message: "projectId, filePath and question are required.",
       });
     }
 
