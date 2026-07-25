@@ -18,6 +18,8 @@ export interface RepositoryInfo {
 }
 
 export function analyzeRepository(files: string[]): RepositoryInfo {
+  console.log("Repository files:", files);
+
   const normalized = files.map((f) => f.toLowerCase());
 
   const has = (...patterns: string[]) =>
@@ -26,7 +28,14 @@ export function analyzeRepository(files: string[]): RepositoryInfo {
     );
 
   const framework =
-    has("next.config", "app/layout", "app/page")
+    has(
+      "next.config",
+      "next.config.js",
+      "next.config.mjs",
+      "next.config.ts",
+      "app/layout",
+      "app/page"
+    )
       ? "Next.js"
       : has("nest-cli.json")
       ? "NestJS"
@@ -61,17 +70,6 @@ export function analyzeRepository(files: string[]): RepositoryInfo {
       ? "C#"
       : "JavaScript";
 
-  const packageManager =
-    has("pnpm-lock.yaml")
-      ? "pnpm"
-      : has("yarn.lock")
-      ? "yarn"
-      : has("package-lock.json")
-      ? "npm"
-      : has("bun.lock", "bun.lockb")
-      ? "bun"
-      : null;
-
   const docker = has("dockerfile", "docker-compose");
 
   const prisma = has("schema.prisma");
@@ -81,7 +79,13 @@ export function analyzeRepository(files: string[]): RepositoryInfo {
       ? "Playwright"
       : has("cypress")
       ? "Cypress"
-      : has("vitest")
+      : has(
+          "vitest",
+          "vitest.config",
+          "jest.config",
+          "playwright.config",
+          "cypress.config"
+        )
       ? "Vitest"
       : has("jest")
       ? "Jest"
@@ -174,24 +178,38 @@ export function analyzeRepository(files: string[]): RepositoryInfo {
       ? "Styled Components"
       : null;
 
+  const packageManager =
+    has("pnpm-lock.yaml")
+      ? "pnpm"
+      : has("yarn.lock")
+      ? "yarn"
+      : has("package-lock.json")
+      ? "npm"
+      : has("bun.lock", "bun.lockb")
+      ? "bun"
+      : has("package.json")
+      ? "npm"
+      : null;
+
   const deployment =
-    has("vercel.json")
+    has(
+      "vercel.json",
+      ".vercel",
+      "vercel"
+    )
       ? "Vercel"
-      : has(
-          "railway.json",
-          "railway.toml"
-        )
+      : has("railway.json", "railway.toml")
       ? "Railway"
-      : has("render.yaml")
+      : has("render.yaml", "render.yml")
       ? "Render"
       : has("netlify.toml")
       ? "Netlify"
       : has("fly.toml")
       ? "Fly.io"
-      : has("docker-compose.yml")
-      ? "Docker Compose"
       : docker
       ? "Docker"
+      : ci === "GitHub Actions"
+      ? "GitHub Actions"
       : null;
 
   const linting =
@@ -199,11 +217,14 @@ export function analyzeRepository(files: string[]): RepositoryInfo {
       ".eslintrc",
       ".eslintrc.js",
       ".eslintrc.json",
+      ".eslintrc.cjs",
       "eslint.config.js",
-      "eslint.config.mjs"
+      "eslint.config.cjs",
+      "eslint.config.mjs",
+      "eslint.config.ts"
     )
       ? "ESLint"
-      : has("@biomejs")
+      : has("@biomejs", "biome.json")
       ? "Biome"
       : null;
 

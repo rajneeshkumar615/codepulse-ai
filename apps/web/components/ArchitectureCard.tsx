@@ -15,7 +15,15 @@ import {
 
 interface ArchitectureCardProps {
   architecture: any;
-  complexity: string;
+  complexity:
+    | string
+    | {
+        level?: string;
+        totalFiles?: number;
+        totalFolders?: number;
+        duplicatedFiles?: number;
+        averageComplexity?: string;
+      };
 }
 
 function Row({
@@ -159,8 +167,40 @@ export default function ArchitectureCard({
               <Row
                 icon={Boxes}
                 label="Complexity"
-                value={complexity}
+                value={
+                  typeof complexity === "string"
+                    ? complexity
+                    : complexity?.level ?? "Unknown"
+                }
               />
+
+              {typeof complexity === "object" && (
+                <>
+                  <Row
+                    icon={Database}
+                    label="Files"
+                    value={complexity.totalFiles}
+                  />
+
+                  <Row
+                    icon={Database}
+                    label="Folders"
+                    value={complexity.totalFolders}
+                  />
+
+                  <Row
+                    icon={Database}
+                    label="Duplicated Files"
+                    value={complexity.duplicatedFiles}
+                  />
+
+                  <Row
+                    icon={Database}
+                    label="Average Complexity"
+                    value={complexity.averageComplexity}
+                  />
+                </>
+              )}
 
             </div>
           </motion.div>

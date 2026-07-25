@@ -33,6 +33,12 @@ export interface MetricsInfo {
   devOpsMaturity: number;
   codeOrganization: number;
   repositoryHealth: number;
+
+  risk: {
+    score: number;
+    level: "Low" | "Medium" | "High" | "Critical";
+    factors: string[];
+  };
 }
 
 export function analyzeMetrics(
@@ -321,6 +327,74 @@ export function analyzeMetrics(
     ) / 5
   );
 
+  // -----------------------
+  // Engineering Risk
+  // -----------------------
+
+  let riskScore = 0;
+  const riskFactors: string[] = [];
+
+  // Testing
+  if (testing < 20) {
+    riskScore += 20;
+    riskFactors.push("Very low automated test coverage");
+  } else if (testing < 50) {
+    riskScore += 10;
+    riskFactors.push("Limited automated testing");
+  }
+
+  // Documentation
+  if (documentation < 30) {
+    riskScore += 15;
+    riskFactors.push("Poor documentation");
+  }
+
+  // Security
+  if (security < 50) {
+    riskScore += 20;
+    riskFactors.push("Weak security posture");
+  }
+
+  // Architecture
+  if (architecture < 60) {
+    riskScore += 15;
+    riskFactors.push("Architecture maturity is low");
+  }
+
+  // DevOps
+  if (!docker) {
+    riskScore += 10;
+    riskFactors.push("Docker deployment not configured");
+  }
+
+  if (!ci) {
+    riskScore += 10;
+    riskFactors.push("Continuous Integration not configured");
+  }
+
+  // Repository health
+  if (repositoryHealth < 60) {
+    riskScore += 10;
+    riskFactors.push("Overall repository health below recommended level");
+  }
+
+  riskScore = Math.min(riskScore, 100);
+
+  let riskLevel:
+    | "Low"
+    | "Medium"
+    | "High"
+    | "Critical";
+
+  if (riskScore <= 25)
+    riskLevel = "Low";
+  else if (riskScore <= 50)
+    riskLevel = "Medium";
+  else if (riskScore <= 75)
+    riskLevel = "High";
+  else
+    riskLevel = "Critical";
+
   return {
     totalFiles,
     totalFolders: folders.size,
@@ -360,5 +434,11 @@ export function analyzeMetrics(
     codeOrganization,
 
     repositoryHealth,
+
+    risk: {
+      score: riskScore,
+      level: riskLevel,
+      factors: riskFactors,
+    },
   };
 }

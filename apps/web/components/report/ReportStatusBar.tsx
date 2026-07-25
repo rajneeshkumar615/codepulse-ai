@@ -1,4 +1,4 @@
-"use client";
+ "use client";
 
 import { Activity, Clock3, ShieldCheck } from "lucide-react";
 
@@ -6,7 +6,7 @@ interface ReportStatusBarProps {
   repository: string;
   score: number;
   health: string;
-  lastAnalyzed: string;
+  lastAnalyzed: string | Date | undefined;
 }
 
 export default function ReportStatusBar({
@@ -15,6 +15,12 @@ export default function ReportStatusBar({
   health,
   lastAnalyzed,
 }: ReportStatusBarProps) {
+  const lastAnalyzedDate = lastAnalyzed
+    ? lastAnalyzed instanceof Date
+      ? lastAnalyzed
+      : new Date(lastAnalyzed)
+    : null;
+
   return (
     <div className="sticky top-4 z-40 mb-8 rounded-3xl border border-border/60 bg-background/80 shadow-lg backdrop-blur-xl">
       <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
@@ -51,10 +57,12 @@ export default function ReportStatusBar({
           <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 transition hover:border-blue-500/30">
             <Clock3 className="h-5 w-5 text-amber-400" />
             <span className="text-sm font-medium">
-              {new Date(lastAnalyzed).toLocaleString([], {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
+              {lastAnalyzedDate && !isNaN(lastAnalyzedDate.getTime())
+                ? lastAnalyzedDate.toLocaleString([], {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })
+                : "Unknown"}
             </span>
           </div>
 

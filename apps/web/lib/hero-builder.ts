@@ -1,4 +1,9 @@
-import type { RepoStatus } from "@/components/dashboard/hero/HeroIntelligenceCanvas";
+import type {
+  RepoStatus,
+  GraphNode,
+  GraphEdge,
+  NodeInsight,
+} from "@/components/dashboard/hero/HeroIntelligenceCanvas";
 
 interface HeroInput {
   project: any;
@@ -9,37 +14,113 @@ export function buildHeroData({
   project,
   analysis,
 }: HeroInput) {
-  const report = analysis?.aiReport ?? {};
+  const report =
+    analysis?.aiReport ??
+    analysis?.report ??
+    analysis ??
+    {};
 
-  const metrics = report.metrics ?? {};
+  const metrics = {
+    repositories: 1,
+    healthScore: report.score ?? 0,
+    criticalRisks:
+      report.security?.length ??
+      report.riskAnalysis?.criticalRisks ??
+      0,
+  };
 
-  const insights = [
-    ...(report.strengths ?? []).slice(0, 4),
-    ...(report.weaknesses ?? []).slice(0, 2),
+  // ---------- Build nodes ----------
+  const nodes: GraphNode[] = [
+    {
+      id: "repo",
+      x: 400,
+      y: 120,
+      z: 1,
+      tier: "core",
+      importance: 1,
+      status: "healthy",
+      label: project?.name ?? "Repository",
+    },
+    {
+      id: "architecture",
+      x: 250,
+      y: 260,
+      z: 0.8,
+      tier: "service",
+      importance: 0.9,
+      status: "healthy",
+      label: "Architecture",
+    },
+    {
+      id: "security",
+      x: 550,
+      y: 260,
+      z: 0.8,
+      tier: "service",
+      importance: 0.9,
+      status:
+        (report.security?.length ?? 0) > 0
+          ? "warning"
+          : "healthy",
+      label: "Security",
+    },
+    {
+      id: "performance",
+      x: 250,
+      y: 420,
+      z: 0.6,
+      tier: "utility",
+      importance: 0.8,
+      status: "healthy",
+      label: "Performance",
+    },
+    {
+      id: "quality",
+      x: 550,
+      y: 420,
+      z: 0.6,
+      tier: "utility",
+      importance: 0.8,
+      status: "healthy",
+      label: "Quality",
+    },
   ];
 
-  const nodes = report.graph?.nodes ?? [];
+  // ---------- Build edges ----------
+  const edges: GraphEdge[] = [
+    { from: "repo", to: "architecture", weight: 3 },
+    { from: "repo", to: "security", weight: 3 },
+    { from: "architecture", to: "performance", weight: 2 },
+    { from: "security", to: "quality", weight: 2 },
+  ];
 
-  const edges = report.graph?.edges ?? [];
+  // ---------- Build insights ----------
+  const insights: NodeInsight[] = [];
 
-  const lastAnalyzed = analysis?.createdAt
-    ? new Date(analysis.createdAt).toLocaleString()
-    : "Unknown";
+  (report.strengths ?? []).slice(0, 3).forEach((s: string) =>
+    insights.push({
+      nodeId: "architecture",
+      observation: s,
+      impact: "Positive engineering signal.",
+      recommendation: "Maintain current implementation.",
+    })
+  );
 
-  const score =
-    analysis?.aiReport?.ai?.score ??
-    analysis?.aiReport?.score ??
-    0;
+  (report.weaknesses ?? []).slice(0, 3).forEach((w: string) =>
+    insights.push({
+      nodeId: "security",
+      observation: w,
+      impact: "Potential engineering issue.",
+      recommendation: "Review and improve this area.",
+    })
+  );
 
-  let status: RepoStatus = "unknown";
+  const score = report.score ?? 0;
 
-  if (score >= 85) {
-    status = "healthy";
-  } else if (score >= 60) {
-    status = "warning";
-  } else {
-    status = "critical";
-  }
+  let status: RepoStatus = "critical";
+
+  if (score >= 85) status = "healthy";
+  else if (score >= 60) status = "warning";
 
   return {
     repositoryName: project?.name,
@@ -48,6 +129,8 @@ export function buildHeroData({
     edges,
     insights,
     status,
-    lastAnalyzed,
+    lastAnalyzed: analysis?.createdAt
+      ? new Date(analysis.createdAt).toLocaleString()
+      : "Unknown",
   };
 }

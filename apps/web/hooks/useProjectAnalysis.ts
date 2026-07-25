@@ -21,12 +21,13 @@ export function useProjectAnalysis(projectId: string) {
         console.log("ANALYSIS RESPONSE", res);
 
         setProject(res.project);
-        setAnalysis(
-          res.current ??
-          res.analysis ??
-          res.data ??
-          res
-        );
+
+        const current = res.current ?? res.analysis ?? {};
+
+        setAnalysis({
+          ...current,
+          ...(current.aiReport ?? {}),
+        });
 
         const historyRes = await apiGet(
           `/api/projects/${projectId}/analysis/history`
@@ -61,12 +62,12 @@ export function useProjectAnalysis(projectId: string) {
 
       setProject(res.project);
 
-      setAnalysis(
-        res.current ??
-        res.analysis ??
-        res.data ??
-        res
-      );
+      const current = res.current ?? res.analysis ?? {};
+
+      setAnalysis({
+        ...current,
+        ...(current.aiReport ?? {}),
+      });
 
       const historyRes = await apiGet(
         `/api/projects/${projectId}/analysis/history`

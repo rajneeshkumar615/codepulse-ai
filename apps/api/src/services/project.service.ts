@@ -198,14 +198,11 @@ export async function getProjectRepositoryTree(
   // Repository metadata for AI
   context.repository = {
     ...context.repository,
-    framework: analysis.repository.framework,
-    language: analysis.repository.language,
-    packageManager: analysis.repository.packageManager,
-    styling: analysis.repository.styling,
-    deployment: analysis.repository.deployment,
-    testing: analysis.repository.testing,
-    linting: analysis.repository.linting,
+    ...analysis.repository,
   };
+
+  console.log("Repository Context");
+  console.log(context.repository);
 
   // Repository statistics
   context.repositoryStats = {
@@ -224,14 +221,21 @@ export async function getProjectRepositoryTree(
   // 4️⃣ Generate AI Report
   const aiAnalysis = await analyzeRepositoryWithAI(context);
 
+  console.log("AI Repository Facts");
+  console.log(aiAnalysis.repositoryFacts);
+
+  console.log("AI Risk");
+  console.log(aiAnalysis.riskAnalysis);
+
+  console.log("AI Production");
+  console.log(aiAnalysis.productionReadiness);
+
   // 5️⃣ Merge deterministic + AI analysis
   const finalReport = {
     // Core
     score:
-      analysis.score ??
       aiAnalysis.score ??
-      analysis.ai?.score ??
-      0,
+      analysis.score,
 
     complexity:
       aiAnalysis.complexity ??
@@ -275,7 +279,13 @@ export async function getProjectRepositoryTree(
         analysis.ai?.roadmap,
 
       repositoryHealth:
-        analysis.ai?.repositoryHealth,
+        analysis.score >= 85
+          ? "Excellent"
+          : analysis.score >= 70
+          ? "Good"
+          : analysis.score >= 50
+          ? "Needs Attention"
+          : "Critical",
 
       maturity:
         aiAnalysis.repositoryMaturity?.level ??
@@ -309,25 +319,132 @@ export async function getProjectRepositoryTree(
 
     engineeringInsights: aiAnalysis.engineeringInsights,
 
-    riskAnalysis: aiAnalysis.riskAnalysis,
+    riskAnalysis: {
+      highestRisk:
+        aiAnalysis.riskAnalysis?.highestRisk &&
+        aiAnalysis.riskAnalysis.highestRisk !== "Unknown"
+          ? aiAnalysis.riskAnalysis.highestRisk
+          : analysis.score >= 80
+            ? "Low"
+            : analysis.score >= 60
+              ? "Medium"
+              : "High",
 
-    repositoryMaturity:
-      aiAnalysis.repositoryMaturity ??
-      analysis.ai.maturity,
+      technicalDebt:
+        aiAnalysis.riskAnalysis?.technicalDebt &&
+        aiAnalysis.riskAnalysis.technicalDebt !== "Unknown"
+          ? aiAnalysis.riskAnalysis.technicalDebt
+          : analysis.ai.technicalDebt,
 
-    productionReadiness:
-      (aiAnalysis as any).productionReadiness ??
-      analysis.ai.deploymentReadiness,
+      deploymentReadiness:
+        aiAnalysis.riskAnalysis?.deploymentReadiness &&
+        aiAnalysis.riskAnalysis.deploymentReadiness !== "Unknown"
+          ? aiAnalysis.riskAnalysis.deploymentReadiness
+          : analysis.ai.deploymentReadiness,
+
+      overall:
+        aiAnalysis.riskAnalysis?.overall &&
+        aiAnalysis.riskAnalysis.overall !== "Unknown"
+          ? aiAnalysis.riskAnalysis.overall
+          : analysis.score >= 80
+            ? "Low"
+            : analysis.score >= 60
+              ? "Medium"
+              : "High",
+    },
+
+    repositoryMaturity: {
+      level:
+        aiAnalysis.repositoryMaturity?.level &&
+        aiAnalysis.repositoryMaturity.level !== "Unknown"
+          ? aiAnalysis.repositoryMaturity.level
+          : analysis.ai.maturity,
+
+      reason:
+        aiAnalysis.repositoryMaturity?.reason ||
+        "Calculated from deterministic analysis.",
+    },
+
+    productionReadiness: {
+      grade:
+        aiAnalysis.productionReadiness?.grade &&
+        aiAnalysis.productionReadiness.grade !== "Unknown"
+          ? aiAnalysis.productionReadiness.grade
+          : analysis.ai.deploymentReadiness,
+
+      ready:
+        aiAnalysis.productionReadiness?.ready ??
+        (analysis.ai.deploymentReadiness === "Ready"),
+
+      criticalBlockers:
+        aiAnalysis.productionReadiness?.criticalBlockers ?? [],
+
+      deploymentRisks:
+        aiAnalysis.productionReadiness?.deploymentRisks ?? [],
+
+      summary:
+        aiAnalysis.productionReadiness?.summary ||
+        "Calculated from deterministic analysis.",
+    },
 
     dependencyHealth: aiAnalysis.dependencyHealth,
 
-    repositoryFacts:
-      (aiAnalysis as any).repositoryFacts,
+    repositoryFacts: {
+      frameworks:
+        aiAnalysis.repositoryFacts?.frameworks?.length
+          ? aiAnalysis.repositoryFacts.frameworks
+          : context.repository.framework
+          ? [context.repository.framework]
+          : [],
+
+      languages:
+        aiAnalysis.repositoryFacts?.languages?.length
+          ? aiAnalysis.repositoryFacts.languages
+          : context.repository.language
+          ? [context.repository.language]
+          : [],
+
+      databases:
+        aiAnalysis.repositoryFacts?.databases?.length
+          ? aiAnalysis.repositoryFacts.databases
+          : context.repository.database
+          ? [context.repository.database]
+          : [],
+
+      deployment:
+        aiAnalysis.repositoryFacts?.deployment?.length
+          ? aiAnalysis.repositoryFacts.deployment
+          : context.repository.deployment
+          ? [context.repository.deployment]
+          : [],
+
+      testing:
+        aiAnalysis.repositoryFacts?.testing?.length
+          ? aiAnalysis.repositoryFacts.testing
+          : context.repository.testing
+          ? [context.repository.testing]
+          : [],
+
+      ci:
+        aiAnalysis.repositoryFacts?.ci?.length
+          ? aiAnalysis.repositoryFacts.ci
+          : context.repository.ci
+          ? [context.repository.ci]
+          : [],
+
+      packageManager:
+        aiAnalysis.repositoryFacts?.packageManager ||
+        context.repository.packageManager,
+
+      confidence:
+        aiAnalysis.repositoryFacts?.confidence || "High",
+    },
 
     deterministic: analysis,
   };
 
   console.log("About to save analysis...");
+  console.log(JSON.stringify(finalReport, null, 2));
 
   // 6️⃣ Save analysis
   const savedAnalysis = await saveAnalysis(project.id, {
@@ -387,9 +504,43 @@ export async function getProjectAnalysis(
     throw new Error("Analysis not found");
   }
 
+  const current = analyses.current;
+
+  const report = (current?.aiReport as any) ?? {};
+
   return {
     project,
-    current: analyses.current,
+
+    current: {
+      ...current,
+
+      createdAt: current.createdAt,
+      // updatedAt: current.updatedAt,
+
+      score: report.score,
+      summary: report.summary,
+      complexity: report.complexity,
+
+      architecture: report.architecture,
+      metrics: report.metrics,
+      repository: report.repository,
+
+      strengths: report.strengths,
+      weaknesses: report.weaknesses,
+      recommendations: report.recommendations,
+      roadmap: report.roadmap,
+      security: report.security,
+      performance: report.performance,
+      engineeringInsights: report.engineeringInsights,
+      riskAnalysis: report.riskAnalysis,
+      repositoryMaturity: report.repositoryMaturity,
+      productionReadiness: report.productionReadiness,
+      dependencyHealth: report.dependencyHealth,
+      repositoryFacts: report.repositoryFacts,
+
+      aiReport: report,
+    },
+
     previous: analyses.previous,
   };
 }

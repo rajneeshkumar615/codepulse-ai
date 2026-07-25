@@ -24,15 +24,15 @@ If something cannot be determined from the repository context, explicitly state:
 
 Evaluate:
 
-• Architecture
-• Maintainability
-• Scalability
-• Security
-• Performance
-• Documentation
-• Testing
-• Technical Debt
-• Production Readiness
+- Architecture
+- Maintainability
+- Scalability
+- Security
+- Performance
+- Documentation
+- Testing
+- Technical Debt
+- Production Readiness
 
 Every recommendation MUST:
 
@@ -47,7 +47,10 @@ Avoid generic AI advice.
 
 ------------------------------------------------------------
 
-Return ONLY valid JSON.
+Return ONLY a single JSON object.
+Do not wrap it inside markdown.
+Do not use \`\`\`json.
+Every required key must exist even if empty.
 
 Return a JSON object with the following top-level keys:
 
@@ -179,6 +182,20 @@ Never output comments.
 Never output explanations outside JSON.
 
 19. First extract repository facts.
+
+repositoryFacts MUST include:
+
+- frameworks
+- languages
+- databases
+- deployment
+- testing
+- ci
+- packageManager
+- confidence
+
+Never leave repositoryFacts empty if the repository context contains those values.
+
 20. Then perform engineering analysis.
 21. Never confuse assumptions with facts.
 22. Every recommendation must reference repository evidence.

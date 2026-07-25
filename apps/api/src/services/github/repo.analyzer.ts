@@ -6,6 +6,9 @@ export function analyzeRepositoryTree(files: string[]) {
   // Run deterministic repository intelligence
   const intelligence = analyzeIntelligence(files);
 
+  console.log("========== REPOSITORY ==========");
+  console.log(JSON.stringify(intelligence.repository, null, 2));
+
   // Repository enrichment
   const base = enrichAnalysis({
     ...intelligence.repository,
@@ -29,6 +32,95 @@ export function analyzeRepositoryTree(files: string[]) {
     metrics: intelligence.metrics,
   });
 
+  const graph = {
+    nodes: [
+      {
+        id: "repository",
+        x: 400,
+        y: 90,
+        z: 1,
+        tier: "core",
+        importance: 1,
+        status: intelligence.score >= 80 ? "healthy" : "warning",
+        label: "Repository",
+      },
+      {
+        id: "architecture",
+        x: 220,
+        y: 220,
+        z: 0.9,
+        tier: "service",
+        importance: 0.9,
+        status: "healthy",
+        label: "Architecture",
+      },
+      {
+        id: "security",
+        x: 580,
+        y: 220,
+        z: 0.9,
+        tier: "service",
+        importance: 0.9,
+        status:
+          intelligence.metrics.security >= 70
+            ? "healthy"
+            : "warning",
+        label: "Security",
+      },
+      {
+        id: "performance",
+        x: 220,
+        y: 380,
+        z: 0.7,
+        tier: "utility",
+        importance: 0.8,
+        status: "healthy",
+        label: "Performance",
+      },
+      {
+        id: "quality",
+        x: 580,
+        y: 380,
+        z: 0.7,
+        tier: "utility",
+        importance: 0.8,
+        status: "healthy",
+        label: "Quality",
+      },
+    ],
+
+    edges: [
+      { from: "repository", to: "architecture", weight: 3 },
+      { from: "repository", to: "security", weight: 3 },
+      { from: "architecture", to: "performance", weight: 2 },
+      { from: "security", to: "quality", weight: 2 },
+    ],
+  };
+
+  const repositoryFacts = {
+    frameworks: intelligence.repository.framework
+      ? [intelligence.repository.framework]
+      : [],
+    languages: intelligence.repository.language
+      ? [intelligence.repository.language]
+      : [],
+    databases: intelligence.repository.database
+      ? [intelligence.repository.database]
+      : [],
+    deployment: intelligence.repository.deployment
+      ? [intelligence.repository.deployment]
+      : [],
+    testing: intelligence.repository.testing
+      ? [intelligence.repository.testing]
+      : [],
+    ci: intelligence.repository.ci
+      ? [intelligence.repository.ci]
+      : [],
+    packageManager:
+      intelligence.repository.packageManager ?? "",
+    confidence: "High",
+  };
+
   return {
     // Engineering score
     score: intelligence.score,
@@ -42,6 +134,12 @@ export function analyzeRepositoryTree(files: string[]) {
 
     // AI helper insights (non-LLM)
     ai,
+
+    // Graph data for HeroIntelligenceCanvas
+    graph,
+
+    // Structured repository facts for AI context
+    repositoryFacts,
 
     // Helpful metadata
     repositoryHealth: {

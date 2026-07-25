@@ -1,4 +1,4 @@
-"use client";
+ "use client";
 
 import { motion } from "framer-motion";
 import ExportMenu from "./ExportMenu";
@@ -39,7 +39,7 @@ interface RepositoryHeroProps {
     | "Running"
     | "Failed";
 
-  lastAnalyzed: string;
+  lastAnalyzed?: string | Date;
 
   repositoryUrl: string;
 
@@ -89,8 +89,7 @@ function healthDotColor(status: string) {
   }
 }
 
-function timeAgo(dateString: string) {
-  const date = new Date(dateString);
+function timeAgo(date: Date) {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
 
   if (seconds < 60) return "just now";
@@ -128,6 +127,18 @@ export default function RepositoryHero({
 
   onShare,
 }: RepositoryHeroProps) {
+  const analyzedDate =
+    lastAnalyzed
+      ? lastAnalyzed instanceof Date
+        ? lastAnalyzed
+        : new Date(lastAnalyzed)
+      : null;
+
+  const validAnalyzedDate =
+    analyzedDate && !isNaN(analyzedDate.getTime())
+      ? analyzedDate
+      : null;
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 24 }}
@@ -266,7 +277,10 @@ export default function RepositoryHero({
 
               <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
                 <CheckCircle2 size={12} className="text-emerald-400" />
-                Last analyzed {timeAgo(lastAnalyzed)}
+                Last analyzed{" "}
+                {validAnalyzedDate
+                  ? timeAgo(validAnalyzedDate)
+                  : "Unknown"}
               </div>
             </div>
 
@@ -279,7 +293,10 @@ export default function RepositoryHero({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
 
           <p className="text-sm text-muted-foreground">
-            Last analyzed • {new Date(lastAnalyzed).toLocaleString()}
+            Last analyzed •{" "}
+            {validAnalyzedDate
+              ? validAnalyzedDate.toLocaleString()
+              : "Unknown"}
           </p>
 
           <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
@@ -308,16 +325,15 @@ export default function RepositoryHero({
               />
             </div>
 
-            <button
-              onClick={onShare}
-              className="h-11 rounded-xl border border-border bg-muted/40 px-5 transition-all duration-200 hover:bg-muted hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <Share2 className="mr-2 inline h-4 w-4" />
-              Share
-            </button>
+           <button
+  onClick={onShare}
+  className="h-11 rounded-xl border border-border bg-muted/40 px-5 transition-all duration-200 hover:bg-muted hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-blue-500"
+>
+  <Share2 className="mr-2 inline h-4 w-4" />
+  Share
+</button>
 
-            
-            <a
+<a
   href={repositoryUrl}
   target="_blank"
   rel="noopener noreferrer"

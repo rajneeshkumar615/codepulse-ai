@@ -77,10 +77,41 @@ export default function ProjectReportPage() {
     return <AnalysisNotFound />;
   }
 
-  const report =
-    analysis.aiReport ??
-    analysis.report ??
-    analysis;
+  const report = analysis;
+
+  console.log("========== DEBUG ==========");
+  console.log("analysis:", analysis);
+  console.log("analysis.createdAt:", analysis.createdAt);
+  console.log("report.repository:", report.repository);
+  console.log("report.repositoryFacts:", report.repositoryFacts);
+  console.log("report.repositoryMaturity:", report.repositoryMaturity);
+  console.log("report.riskAnalysis:", report.riskAnalysis);
+  console.log("report.ai:", report.ai);
+  console.log("===========================");
+
+  console.log("FULL REPORT");
+  console.log(report);
+
+  console.log("Architecture");
+  console.log(report.architecture);
+
+  console.log("Strengths");
+  console.log(report.strengths);
+
+  console.log("Weaknesses");
+  console.log(report.weaknesses);
+
+  console.log("Performance");
+  console.log(report.performance);
+
+  console.log("Security");
+  console.log(report.security);
+
+  console.log("Recommendations");
+  console.log(report.recommendations);
+
+  console.log("Roadmap");
+  console.log(report.roadmap);
 
   console.log("AI Report:", report);
   console.log("report.score:", report?.score);
@@ -128,7 +159,8 @@ export default function ProjectReportPage() {
     "Unknown";
 
   const risk: string =
-    report.riskAnalysis?.level ??
+    report.riskAnalysis?.overall ??
+    report.riskAnalysis?.technicalDebt ??
     report.ai?.technicalDebt ??
     "Unknown";
 
@@ -146,7 +178,31 @@ export default function ProjectReportPage() {
     report.recommendations ??
     [];
 
-  const repositoryFacts = report.repositoryFacts ?? report.deterministic?.repository;
+  const repositoryFacts =
+    report.repositoryFacts ?? {
+      frameworks: report.repository?.framework
+        ? [report.repository.framework]
+        : [],
+      languages: report.repository?.language
+        ? [report.repository.language]
+        : [],
+      databases: report.repository?.database
+        ? [report.repository.database]
+        : [],
+      deployment: report.repository?.deployment
+        ? [report.repository.deployment]
+        : [],
+      testing: report.repository?.testing
+        ? [report.repository.testing]
+        : [],
+      ci: report.repository?.ci
+        ? [report.repository.ci]
+        : [],
+    };
+
+  const lastAnalyzedDate = analysis.createdAt
+    ? new Date(analysis.createdAt)
+    : undefined;
 
   const handleExportJson = () => {
     exportJSON(report);
@@ -179,7 +235,7 @@ export default function ProjectReportPage() {
           repository={project?.name ?? "Repository"}
           score={score}
           health={health}
-          lastAnalyzed={analysis.createdAt}
+          lastAnalyzed={lastAnalyzedDate}
         />
 
         <div className="mx-auto w-full max-w-[1700px] px-6 py-8 2xl:px-10">
@@ -196,15 +252,25 @@ export default function ProjectReportPage() {
             <RepositoryHero
               repositoryName={project.name}
               owner={project.githubOwner ?? "Unknown"}
-              language={analysis.language ?? "Unknown"}
-              framework={analysis.framework ?? "Unknown"}
+              language={
+                report.repositoryFacts?.languages?.[0] ??
+                report.repository?.language ??
+                analysis.language ??
+                "Unknown"
+              }
+              framework={
+                report.repositoryFacts?.frameworks?.[0] ??
+                report.repository?.framework ??
+                analysis.framework ??
+                "Unknown"
+              }
               stars={project.stars ?? 0}
               branch={project.defaultBranch ?? "main"}
               visibility={project.isPrivate ? "Private" : "Public"}
               overallScore={score}
               repositoryHealth={health}
               analysisStatus="Completed"
-              lastAnalyzed={analysis.createdAt}
+              lastAnalyzed={lastAnalyzedDate}
               repositoryUrl={project.githubUrl}
               onAnalyzeAgain={handleAnalyzeAgain}
               isAnalyzing={isAnalyzing}
@@ -434,8 +500,18 @@ export default function ProjectReportPage() {
             <Section title="Intelligence" className="mt-12 scroll-mt-24">
               <div className="space-y-8">
                 <ArchitectureFlow
-                  framework={analysis.framework ?? "Unknown"}
-                  language={analysis.language ?? "Unknown"}
+                  framework={
+                    report.repositoryFacts?.frameworks?.[0] ??
+                    report.repository?.framework ??
+                    analysis.framework ??
+                    "Unknown"
+                  }
+                  language={
+                    report.repositoryFacts?.languages?.[0] ??
+                    report.repository?.language ??
+                    analysis.language ??
+                    "Unknown"
+                  }
                   database={
                     repositoryFacts?.databases?.[0] ??
                     repositoryFacts?.database ??

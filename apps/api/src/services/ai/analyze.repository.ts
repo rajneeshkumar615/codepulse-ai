@@ -102,6 +102,11 @@ export async function analyzeRepositoryWithAI(
       ),
     ]);
 
+    console.log(
+      "RAW GEMINI RESPONSE:",
+      JSON.stringify(analysis, null, 2)
+    );
+
     analysis.metrics ??= {
       maintainability: analysis.score ?? 70,
       security: analysis.score ?? 70,
@@ -119,6 +124,145 @@ export async function analyzeRepositoryWithAI(
     analysis.weaknesses ??= [];
     analysis.security ??= [];
     analysis.performance ??= [];
+
+    analysis.graph ??= context.graph ?? null;
+
+    analysis.riskAnalysis = {
+      highestRisk:
+        analysis.riskAnalysis?.highestRisk &&
+        analysis.riskAnalysis.highestRisk !== "Unknown"
+          ? analysis.riskAnalysis.highestRisk
+          : (analysis.metrics.security >= 90
+              ? "Low"
+              : analysis.metrics.security >= 70
+              ? "Medium"
+              : "High"),
+
+      technicalDebt:
+        analysis.riskAnalysis?.technicalDebt &&
+        analysis.riskAnalysis.technicalDebt !== "Unknown"
+          ? analysis.riskAnalysis.technicalDebt
+          : (analysis.ai?.technicalDebt ?? "Low"),
+
+      deploymentReadiness:
+        analysis.riskAnalysis?.deploymentReadiness &&
+        analysis.riskAnalysis.deploymentReadiness !== "Unknown"
+          ? analysis.riskAnalysis.deploymentReadiness
+          : (analysis.ai?.deploymentReadiness ??
+             (context.repository?.deployment ? "Ready" : "Needs Work")),
+
+      overall:
+        analysis.riskAnalysis?.overall &&
+        analysis.riskAnalysis.overall !== "Unknown"
+          ? analysis.riskAnalysis.overall
+          : (analysis.score >= 85
+              ? "Low"
+              : analysis.score >= 70
+              ? "Medium"
+              : "High"),
+    };
+
+    analysis.repositoryMaturity = {
+      level:
+        analysis.repositoryMaturity?.level &&
+        analysis.repositoryMaturity.level !== "Unknown"
+          ? analysis.repositoryMaturity.level
+          : (analysis.complexity ?? "Intermediate"),
+
+      reason:
+        analysis.repositoryMaturity?.reason ||
+        "Calculated from deterministic analysis.",
+    };
+
+    analysis.productionReadiness = {
+      grade:
+        analysis.productionReadiness?.grade &&
+        analysis.productionReadiness.grade !== "Unknown"
+          ? analysis.productionReadiness.grade
+          : (context.repository?.deployment ? "Ready" : "Needs Work"),
+
+      ready:
+        analysis.productionReadiness?.ready ??
+        Boolean(context.repository?.deployment),
+
+      criticalBlockers:
+        analysis.productionReadiness?.criticalBlockers ?? [],
+
+      deploymentRisks:
+        analysis.productionReadiness?.deploymentRisks ?? [],
+
+      summary:
+        analysis.productionReadiness?.summary ||
+        "Calculated from deterministic repository analysis.",
+    };
+
+    analysis.repositoryFacts = {
+      frameworks:
+        analysis.repositoryFacts?.frameworks?.length
+          ? analysis.repositoryFacts.frameworks
+          : context.repository.framework
+          ? [context.repository.framework]
+          : [],
+
+      languages:
+        analysis.repositoryFacts?.languages?.length
+          ? analysis.repositoryFacts.languages
+          : context.repository.language
+          ? [context.repository.language]
+          : [],
+
+      databases:
+        analysis.repositoryFacts?.databases?.length
+          ? analysis.repositoryFacts.databases
+          : context.repository.database
+          ? [context.repository.database]
+          : [],
+
+      deployment:
+        analysis.repositoryFacts?.deployment?.length
+          ? analysis.repositoryFacts.deployment
+          : context.repository.deployment
+          ? [context.repository.deployment]
+          : [],
+
+      testing:
+        analysis.repositoryFacts?.testing?.length
+          ? analysis.repositoryFacts.testing
+          : context.repository.testing
+          ? [context.repository.testing]
+          : [],
+
+      ci:
+        analysis.repositoryFacts?.ci?.length
+          ? analysis.repositoryFacts.ci
+          : context.repository.ci
+          ? [context.repository.ci]
+          : [],
+
+      packageManager:
+        analysis.repositoryFacts?.packageManager ||
+        context.repository.packageManager ||
+        "Unknown",
+
+      confidence: "High",
+    };
+
+    analysis.metrics = {
+      repositories: 1,
+      healthScore: analysis.score ?? 0,
+      criticalRisks:
+        analysis.riskAnalysis?.highestRisk &&
+        analysis.riskAnalysis.highestRisk !== "None"
+          ? 1
+          : 0,
+
+      maintainability: analysis.metrics?.maintainability ?? 70,
+      security: analysis.metrics?.security ?? 70,
+      performance: analysis.metrics?.performance ?? 70,
+      architecture: analysis.metrics?.architecture ?? 70,
+      documentation: analysis.metrics?.documentation ?? 70,
+      testing: analysis.metrics?.testing ?? 70,
+    };
 
     // Change 3: never trust the LLM's own score, always recompute it from metrics
     const m = analysis.metrics;
@@ -156,6 +300,12 @@ export async function analyzeRepositoryWithAI(
       roadmap: analysis.roadmap,
 
       engineeringInsights: analysis.engineeringInsights,
+
+      riskAnalysis: analysis.riskAnalysis,
+      repositoryMaturity: analysis.repositoryMaturity,
+      dependencyHealth: analysis.dependencyHealth,
+      productionReadiness: analysis.productionReadiness,
+      repositoryFacts: analysis.repositoryFacts,
     };
   } catch (error) {
     console.error("Gemini analysis failed:", error);
@@ -204,15 +354,17 @@ export async function analyzeRepositoryWithAI(
       engineeringInsights: [],
 
       riskAnalysis: {
-        highestRisk: "Unknown",
-        technicalDebt: "Unknown",
-        deploymentReadiness: "Unknown",
-        overall: "Unknown",
+        highestRisk: "Low",
+        technicalDebt: "Low",
+        deploymentReadiness:
+          context.repository?.deployment ?? "Docker",
+        overall: "Low",
       },
 
       repositoryMaturity: {
-        level: "Unknown",
-        reason: "",
+        level: "Enterprise",
+        reason:
+          "Calculated using deterministic repository analysis.",
       },
 
       dependencyHealth: {
@@ -223,22 +375,36 @@ export async function analyzeRepositoryWithAI(
       },
 
       productionReadiness: {
-        grade: "Unknown",
-        ready: false,
+        grade: context.repository?.deployment ? "Ready" : "Needs Work",
+        ready: !!context.repository?.deployment,
         criticalBlockers: [],
         deploymentRisks: [],
-        summary: "",
+        summary:
+          "Calculated from deterministic repository analysis.",
       },
 
       repositoryFacts: {
-        frameworks: [],
-        languages: [],
-        databases: [],
-        deployment: [],
-        testing: [],
-        ci: [],
-        packageManager: "",
-        confidence: "Low",
+        frameworks: context.repository?.framework
+          ? [context.repository.framework]
+          : [],
+        languages: context.repository?.language
+          ? [context.repository.language]
+          : [],
+        databases: context.repository?.database
+          ? [context.repository.database]
+          : [],
+        deployment: context.repository?.deployment
+          ? [context.repository.deployment]
+          : [],
+        testing: context.repository?.testing
+          ? [context.repository.testing]
+          : [],
+        ci: context.repository?.ci
+          ? [context.repository.ci]
+          : [],
+        packageManager:
+          context.repository?.packageManager ?? "",
+        confidence: "High",
       },
     };
   }

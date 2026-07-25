@@ -45,9 +45,24 @@ export default function DashboardPage() {
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
 
- const [actionLoading, setActionLoading] = useState<
+
+
+const [actionLoading, setActionLoading] = useState<
   Record<string, "sync" | "analyze" | "delete" | "">
 >({});
+
+
+
+
+
+
+
+
+
+
+
+  
+
 
   async function loadProjects() {
     try {
@@ -73,11 +88,15 @@ export default function DashboardPage() {
               `/api/projects/${project.id}/analysis`
             );
 
-            const score =
-              analysis?.score ??
-              analysis?.repositoryHealth?.score ??
-              analysis?.aiReport?.score ??
-              0;
+            console.log("Analysis Response:");
+            console.log(JSON.stringify(analysis, null, 2));
+
+            const current = analysis.current;
+const report = current?.aiReport;
+
+            const score = report?.score ?? 0;
+
+            console.log("Calculated Score:", score);
 
             scoreMap[project.id] = score;
 
@@ -85,18 +104,21 @@ export default function DashboardPage() {
               id: project.id,
               title: `${project.name} analysed`,
               description:
-                analysis?.summary ??
+                report?.summary ??
                 "Engineering report generated.",
               time: project.updatedAt
                 ? new Date(project.updatedAt).toLocaleString()
                 : "Recently",
               type: "analysis",
             });
-          } catch {
+          } catch (err) {
+            console.error(`Analysis failed for ${project.name}:`, err);
             scoreMap[project.id] = 0;
           }
         })
       );
+
+      console.log("Score Map:", scoreMap);
 
       setScores(scoreMap);
 
@@ -164,34 +186,25 @@ export default function DashboardPage() {
 
 
   async function analyzeProject(id: string) {
-
     setActionLoading((prev) => ({
       ...prev,
       [id]: "analyze",
     }));
 
     try {
-
-      await apiGet(`/api/projects/${id}/tree`);
+      await apiPost(`/api/projects/${id}/analyze`);
 
       alert("Repository analyzed successfully!");
 
       await loadProjects();
-
-
     } catch (err: any) {
-
       alert(err.message);
-
     } finally {
-
       setActionLoading((prev) => ({
         ...prev,
         [id]: "",
       }));
-
     }
-
   }
 
 
